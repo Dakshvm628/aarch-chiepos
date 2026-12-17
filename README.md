@@ -6,6 +6,17 @@ Started on the **Samsung Galaxy A2 Core (`SM-A260G`, 1 GB RAM)** and built to gr
 
 ---
 
+## 📚 Documentation
+
+| Page | What's inside |
+|---|---|
+| **[📊 Device Status](STATUS.md)** | Exact breakdown of what works (`Wi-Fi`, `BT`, `touch`, `battery %`, `USB SSH`, `6.15-r8`) vs. what doesn't yet (`DECON/GPU`, `brightness`, `cpufreq`, `audio`, `modem`, `Waydroid`) |
+| **[📖 Installation Guide](INSTALL.md)** | Step-by-step flashing guide (`Heimdall`, Download Mode 1-session rule, `BOOT` + `USERDATA`, USB SSH, reverting to stock) |
+| **[🛠️ Troubleshooting](TROUBLESHOOTING.md)** | Common problems we hit (32 MB `BOOT` limit, `boot-deploy`, AMOLED black wallpaper, `cheip-web` lag, 1 GB RAM OOM, kernel build quirks) |
+| **[⚠️ Disclaimer](DISCLAIMER.md)** | Warranty & bricking warning — read before flashing |
+
+---
+
 ## ⚠️ Disclaimer ([`DISCLAIMER.md`](DISCLAIMER.md))
 
 > Your warranty is now void.
@@ -22,51 +33,29 @@ Started on the **Samsung Galaxy A2 Core (`SM-A260G`, 1 GB RAM)** and built to gr
 
 ---
 
-## ⚠️ Warning: Why this can break (brick) devices
-
-Hardware porting means talking directly to phone bootloaders, partitions, and experimental Linux kernels. Things *can* break if steps are skipped:
+## ⚠️ Why flashing can break devices & what you need
 
 - **Wrong partitions = instant paperweight:** Flashing over `BOOTLOADER`, `PARAM`, `RADIO`, or `EFS` instead of `BOOT` / `USERDATA` can hard-brick a device or wipe modem/IMEI data.
-- **Tight partition limits:** Some phones (like the 32 MB `BOOT` partition on Exynos units) will fail or corrupt adjacent partitions if you force oversized images (`--skip-size-check` is a trap).
-- **Bootloader quirks:** Different phones have weird rules (for example, Download Mode sessions disconnecting after one command, or fastboot locking up).
-- **Experimental kernels & drivers:** Untested device trees, clocks, or power configs can cause bootloops or battery drain until dialed in.
+- **Tight partition limits:** Exynos `BOOT` partitions (32 MB on A2 Core) can corrupt adjacent data if oversized images are forced (`--skip-size-check` is a trap).
+- **Bootloader quirks & experimental kernels:** Download Mode disconnects after one Heimdall session, and untested DTS/clocks can bootloop until tuned.
 
-**Rule #1:** Always keep a full stock firmware backup before touching anything.
-
----
-
-## 🧰 What you need
-
-- **An `aarch64` device** with an **unlocked bootloader** and a mainline / close-to-mainline kernel
-- **A reliable USB data cable** (not a charge-only cable)
-- **A host computer** (macOS or Linux) with Python 3 and **Heimdall** (or **fastboot**, depending on device)
-- **A stock firmware backup** stored safely off the phone
-- **Patience, coffee, and curiosity**
+**What you need:** an **`aarch64` phone with unlocked bootloader**, a **stock firmware backup**, a **USB data cable**, **macOS or Linux** with Python 3 + **Heimdall** (or `fastboot`), and patience!
 
 ---
 
 ## 🚀 Quick Start (`install.py`)
 
-[`install.py`](install.py) uses only the Python standard library — no `pip install` needed. It checks image sizes against partition limits, verifies SHA-256 hashes, extracts compressed `.gz`/`.xz` images, and prints the exact partitions before asking you to type `yes`.
-
 ```bash
-# 1. List supported devices
-python3 install.py --list
+git clone https://github.com/Dakshvm628/aarch-chiepos.git
+cd aarch-chiepos
 
-# 2. Preview safely without touching the phone
-python3 install.py --device samsung-a2corelte --dry-run
-
-# 3. Full flash (BOOT + USERDATA)
-python3 install.py --device samsung-a2corelte
-
-# Kernel-only BOOT update (keeps your USERDATA intact)
-python3 install.py --device samsung-a2corelte --boot-only
+python3 install.py --list                                 # List supported devices
+python3 install.py --device samsung-a2corelte --dry-run   # Safe dry-run (verifies hashes & sizes)
+python3 install.py --device samsung-a2corelte             # Full flash (BOOT + USERDATA)
+python3 install.py --device samsung-a2corelte --boot-only # Kernel-only BOOT update
 ```
 
-You can also pass local images directly with `--boot /path/to/boot.img` and `--rootfs /path/to/rootfs.img.gz`.
-
-Default USB SSH after first boot (clean release image):
-- `ssh cheip@172.16.42.1` (default password: `cheip` — change it right away with `passwd`)
+Default USB SSH on first boot: `ssh cheip@172.16.42.1` (default password: `cheip`). Full instructions: **[`INSTALL.md`](INSTALL.md)**.
 
 ---
 
@@ -77,7 +66,7 @@ Default USB SSH after first boot (clean release image):
 ### 1. Exynos 7870 Family (`Mali-T830` / Panfrost)
 | Device | Model / Notes | Status |
 |---|---|---|
-| **Samsung Galaxy A2 Core** | `SM-A260G` (`1 GB` RAM) — `6.15-r8` custom kernel, Wi-Fi, BT, touch, battery, USB SSH working | **Active WIP** |
+| **Samsung Galaxy A2 Core** | `SM-A260G` (`1 GB` RAM) — see [`STATUS.md`](STATUS.md) | **Active WIP** |
 | **Samsung Galaxy J6** | `SM-J600G` / `J600F` — shares Exynos 7870 kernel work with A2 Core | **Planned** |
 | **Samsung Galaxy A6** | `SM-A600G` / `A600F` (Exynos 7870 global variants) | **Planned** |
 | **Samsung Galaxy J7 Prime / On Nxt** | `SM-G610F` (Exynos 7870 variants) | **Planned** |
@@ -101,9 +90,13 @@ Default USB SSH after first boot (clean release image):
 
 ### Repo layout
 - [`install.py`](install.py) — Multi-device installer CLI
+- [`STATUS.md`](STATUS.md) — Hardware & software status per device
+- [`INSTALL.md`](INSTALL.md) — Complete flashing & recovery guide
+- [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md) — Known issues & fixes
+- [`DISCLAIMER.md`](DISCLAIMER.md) — Flashing disclaimer
 - [`devices/`](devices/) — Per-device specs (`device.json`, `install.json`, `deviceinfo`, custom `init.clean`)
-- [`scripts/build-clean-rootfs.sh`](scripts/build-clean-rootfs.sh) — Reproducible script to generate a clean, shareable rootfs image inside a `pmbootstrap` VM
-- **GitHub Releases** — Prebuilt `BOOT` and compressed `USERDATA` images (kept out of git history)
+- [`scripts/build-clean-rootfs.sh`](scripts/build-clean-rootfs.sh) — Reproducible script to build a clean rootfs image in a `pmbootstrap` VM
+- **GitHub Releases** — Prebuilt `BOOT`, kernel `.apk`, and compressed `USERDATA` images
 
 ---
 

@@ -48,6 +48,7 @@ pmbootstrap config ui console
 pmbootstrap config service_manager systemd
 
 echo "==> [3/7] Zapping old rootfs chroot only (keeping compiled kernel packages)..."
+pmbootstrap shutdown >/dev/null 2>&1 || true
 if [ -n "$PMB_YES" ]; then
   pmbootstrap -y zap -r
 else
@@ -118,7 +119,10 @@ exit 0
 RCUPD
 sudo chmod +x "$C/usr/local/sbin/rc-update"
 
-pmbootstrap chroot -r -- sh -c "apk update && apk add --no-cache cheip-shell postmarketos-ui-cheip"
+pmbootstrap chroot -r -- sh -c '
+  grep -q "cheipstudio-cmyk.github.io/cheip-os/ota/stable" /etc/apk/repositories || echo "https://cheipstudio-cmyk.github.io/cheip-os/ota/stable" >> /etc/apk/repositories
+  apk update && apk add --no-cache cheip-shell postmarketos-ui-cheip
+'
 sudo rm -f "$C/usr/local/sbin/rc-update"
 
 # Prevent boot-deploy from failing on 32 MB BOOT partition during apk upgrades
@@ -148,7 +152,8 @@ LIBSEAT_BACKEND=seatd
 GDK_DPI_SCALE=0.75
 SENV
 
-CHEIP_UID=$(pmbootstrap chroot -r -- id -u cheip | tail -n1)
+CHEIP_UID=$(awk -F: '$1=="cheip"{print $3}' "$C/etc/passwd")
+[ -n "$CHEIP_UID" ] || CHEIP_UID=10000
 echo "==> cheip UID = $CHEIP_UID"
 
 cat <<'SEATD' | sudo tee "$C/etc/systemd/system/seatd.service" >/dev/null
@@ -186,12 +191,17 @@ SHELLSVC
 
 sudo touch "$C/var/lib/systemd/linger/cheip"
 pmbootstrap chroot -r -- sh -c '
+  grep -q "cheipstudio-cmyk.github.io/cheip-os/ota/stable" /etc/apk/repositories || echo "https://cheipstudio-cmyk.github.io/cheip-os/ota/stable" >> /etc/apk/repositories
   systemctl enable seatd.service cheip-shell.service
   for svc in NetworkManager.service bluetooth.service sshd.service ssh.service waydroid-container.service; do
     systemctl enable "$svc" 2>/dev/null || true
   done
   apk fix
 '
+pmbootstrap shutdown >/dev/null 2>&1 || true
+if ! sudo grep -q "cheipstudio-cmyk.github.io/cheip-os/ota/stable" "$C/etc/apk/repositories"; then
+  echo "https://cheipstudio-cmyk.github.io/cheip-os/ota/stable" | sudo tee -a "$C/etc/apk/repositories" >/dev/null
+fi
 
 # Scrub any personal/cache artifacts
 sudo rm -f "$C"/etc/NetworkManager/system-connections/* "$C"/var/cache/apk/* "$C"/root/.*_history "$C"/home/cheip/.*_history 2>/dev/null || true

@@ -1,0 +1,54 @@
+#!/bin/busybox sh
+/bin/busybox --install -s /bin
+export PATH=/bin:/sbin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+mkdir -p /dev/pts
+mount -t devpts devpts /dev/pts
+echo "tiny-init: start" > /dev/kmsg
+mkdir -p /sys/kernel/config
+mount -t configfs none /sys/kernel/config
+G=/sys/kernel/config/usb_gadget/g1
+mkdir -p $G
+echo 0x1d6b > $G/idVendor
+echo 0x0104 > $G/idProduct
+mkdir -p $G/strings/0x409
+echo tiny > $G/strings/0x409/serialnumber
+echo postmarketOS > $G/strings/0x409/manufacturer
+echo a2core-debug > $G/strings/0x409/product
+mkdir -p $G/configs/c.1
+mkdir -p $G/functions/ecm.usb0
+ln -s $G/functions/ecm.usb0 $G/configs/c.1/
+n=0
+while [ -z "$(ls /sys/class/udc 2>/dev/null)" ] && [ $n -lt 10 ]; do sleep 1; n=$((n+1)); done
+UDC=$(ls /sys/class/udc 2>/dev/null | head -n1)
+echo "$UDC" > $G/UDC
+ifconfig usb0 172.16.42.1 netmask 255.255.255.0 up
+telnetd -l /bin/sh
+echo "tiny-init: usb gadget up" > /dev/kmsg
+i=0
+while [ ! -e /sys/class/block/mmcblk0p1 ] && [ $i -lt 30 ]; do sleep 1; i=$((i+1)); done
+UD=""
+for p in /sys/class/block/mmcblk0p*; do
+  if grep -q "PARTNAME=USERDATA" $p/uevent 2>/dev/null; then UD=/dev/${p##*/}; fi
+done
+if [ -z "$UD" ]; then
+  big=0
+  for p in /sys/class/block/mmcblk0p*; do
+    s=$(cat $p/size)
+    if [ "$s" -gt "$big" ]; then big=$s; UD=/dev/${p##*/}; fi
+  done
+fi
+echo "tiny-init: userdata=$UD" > /dev/kmsg
+LOOP=$(losetup -f)
+E=$(losetup -o 511705088 $LOOP $UD 2>&1) || echo "tiny-init: losetup failed: $E" > /dev/kmsg
+if ! mount -t ext4 $LOOP /mnt/root; then
+  echo "tiny-init: mount failed" > /dev/kmsg
+  while true; do sleep 60; done
+fi
+echo "tiny-init: root mounted, switching" > /dev/kmsg
+mount --move /dev /mnt/root/dev
+mount --move /proc /mnt/root/proc
+mount --move /sys /mnt/root/sys
+exec switch_root /mnt/root /sbin/init

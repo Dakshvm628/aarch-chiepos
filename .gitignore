@@ -1,0 +1,10 @@
+# Large binary images belong in GitHub Releases, not git history
+*.img
+*.img.gz
+*.img.xz
+*.part
+*.apk
+*.tar.gz
+__pycache__/
+.DS_Store
+.cache/

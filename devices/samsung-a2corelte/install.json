@@ -1,0 +1,39 @@
+{
+  "methods": {
+    "heimdall-bootimg": {
+      "name": {
+        "en": "Install to internal memory (Heimdall)"
+      },
+      "summary": {
+        "en": "Flashes the tiny-init boot image to BOOT (must stay under 32 MB / 33,554,432 bytes) and the rootfs image to USERDATA."
+      },
+      "requirements": {
+        "en": [
+          "Unlocked bootloader on Samsung Galaxy A2 Core (SM-A260G)",
+          "USB data cable and Heimdall v2.2.2+ on the host computer"
+        ]
+      },
+      "steps": [
+        {
+          "title": { "en": "Power off completely" },
+          "body": { "en": "Power the phone completely off and wait about 10 seconds." }
+        },
+        {
+          "title": { "en": "Enter Download Mode" },
+          "body": { "en": "Hold Volume Up + Volume Down while plugging in the USB cable, then press Volume Up to confirm. On this device only one Heimdall session works per Download Mode entry (do not run `heimdall detect` first)." }
+        },
+        {
+          "title": { "en": "Flash BOOT (and USERDATA on first install)" },
+          "body": { "en": "Run `python3 install.py --device samsung-a2corelte` (or `--boot-only` for kernel updates), which validates limits and executes `heimdall flash --BOOT pmos-boot-custom-r8.img --USERDATA pmos-rootfs-a2corelte.img --no-reboot`." }
+        },
+        {
+          "title": { "en": "Reboot and connect" },
+          "body": { "en": "Hold Volume Down + Power for ~7 seconds, release when the screen turns off, then press Power to boot. USB networking comes up at `172.16.42.1` (`ssh cheip@172.16.42.1`, default password `cheip`)." }
+        }
+      ],
+      "revert": {
+        "en": "Enter Download Mode and flash the stock SM-A260G `boot.img` to `BOOT` (`heimdall flash --BOOT stock-boot.img --no-reboot`) or restore AP/CP/CSC from stock firmware. Never flash `BL`."
+      }
+    }
+  }
+}

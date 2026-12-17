@@ -1,0 +1,27 @@
+{
+  "name": "Samsung Galaxy A2 Core (SM-A260G)",
+  "codename": "samsung-a2corelte",
+  "arch": "aarch64",
+  "pmos_device": "samsung-a2corelte",
+  "status": "port",
+  "maintainer": "Dakshvm628",
+  "works": [
+    "display",
+    "touch",
+    "usb",
+    "wifi",
+    "bluetooth",
+    "battery"
+  ],
+  "missing": [
+    "gpu-display",
+    "cpufreq",
+    "brightness",
+    "audio",
+    "camera",
+    "modem",
+    "suspend"
+  ],
+  "install": "heimdall-bootimg",
+  "notes": "Samsung Galaxy A2 Core SM-A260G (India), Exynos 7870 (8x Cortex-A53), 1 GB RAM, Mali-T830 (panfrost renderD128 initializes; display uses simple-framebuffer 540x960 at 1.5x scale with linuxkms-software). Synaptics TD4101 touch, s2mu005-fg battery gauge, BCM43430B0 Wi-Fi/BT (needs linux-firmware-brcm + brcmfmac43430b0-sdio.samsung,a2corelte.* symlinks). BOOT partition limit is 32 MB (33,554,432 bytes); boots via custom tiny initramfs (init.clean) attaching USERDATA at offset 511705088. Rootfs uses systemd with seatd + cheip-shell units and custom 6.15-r8 kernel enabling Binder IPC, BT LE, LZ4 zram, s2mu005-fg battery gauge, and snd-dummy."
+}

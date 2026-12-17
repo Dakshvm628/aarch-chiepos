@@ -76,7 +76,8 @@ fi
 
 echo "==> [5/7] Installing Cheip OS OTA repo, UI, firmware symlinks, and systemd units..."
 echo "cheip-a2core" | sudo tee "$C/etc/hostname" >/dev/null
-sudo tee "$C/etc/apk/keys/cheip-os.rsa.pub" >/dev/null <<'KEY'
+sudo mkdir -p "$C/tmp" "$C/etc/apk/keys"
+sudo tee "$C/tmp/cheip-os.rsa.pub" >/dev/null <<'KEY'
 -----BEGIN PUBLIC KEY-----
 MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAnvstoSSrb0le4FRDcG6V
 C1AZigq97R4l5hE2vO9wbZiQ2EB3w65axTAHm2aHIRBqiykSRzQOHUN3mnxfmSws
@@ -120,8 +121,11 @@ RCUPD
 sudo chmod +x "$C/usr/local/sbin/rc-update"
 
 pmbootstrap chroot -r -- sh -c '
+  mkdir -p /tmp/cheip-keys
+  cp -a /etc/apk/keys/* /tmp/cheip-keys/
+  cp /tmp/cheip-os.rsa.pub /tmp/cheip-keys/cheip-os.rsa.pub
   grep -q "cheipstudio-cmyk.github.io/cheip-os/ota/stable" /etc/apk/repositories || echo "https://cheipstudio-cmyk.github.io/cheip-os/ota/stable" >> /etc/apk/repositories
-  apk update && apk add --no-cache cheip-shell postmarketos-ui-cheip
+  apk update --keys-dir /tmp/cheip-keys && apk add --no-cache --keys-dir /tmp/cheip-keys cheip-shell postmarketos-ui-cheip
 '
 sudo rm -f "$C/usr/local/sbin/rc-update"
 
@@ -191,14 +195,19 @@ SHELLSVC
 
 sudo touch "$C/var/lib/systemd/linger/cheip"
 pmbootstrap chroot -r -- sh -c '
+  mkdir -p /tmp/cheip-keys
+  cp -a /etc/apk/keys/* /tmp/cheip-keys/
+  cp /tmp/cheip-os.rsa.pub /tmp/cheip-keys/cheip-os.rsa.pub
   grep -q "cheipstudio-cmyk.github.io/cheip-os/ota/stable" /etc/apk/repositories || echo "https://cheipstudio-cmyk.github.io/cheip-os/ota/stable" >> /etc/apk/repositories
   systemctl enable seatd.service cheip-shell.service
   for svc in NetworkManager.service bluetooth.service sshd.service ssh.service waydroid-container.service; do
     systemctl enable "$svc" 2>/dev/null || true
   done
-  apk fix
+  apk fix --keys-dir /tmp/cheip-keys
 '
 pmbootstrap shutdown >/dev/null 2>&1 || true
+sudo cp "$C/tmp/cheip-os.rsa.pub" "$C/etc/apk/keys/cheip-os.rsa.pub"
+sudo rm -rf "$C/tmp/cheip-keys" "$C/tmp/cheip-os.rsa.pub"
 if ! sudo grep -q "cheipstudio-cmyk.github.io/cheip-os/ota/stable" "$C/etc/apk/repositories"; then
   echo "https://cheipstudio-cmyk.github.io/cheip-os/ota/stable" | sudo tee -a "$C/etc/apk/repositories" >/dev/null
 fi

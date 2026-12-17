@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+export PATH="$PATH:/usr/local/sbin:/usr/sbin:/sbin"
 
 # Build a clean, shareable postmarketOS + Cheip OS rootfs image for
 # Samsung Galaxy A2 Core (samsung-a2corelte, Exynos 7870, aarch64).

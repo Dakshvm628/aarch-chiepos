@@ -33,7 +33,7 @@ DEVICES = {
         "boot_asset": "pmos-boot-custom-r8.img",
         "boot_sha256": "942293bdf221ebb57bf796400ec43355631cd8b97cabfd5cdf9ff7e87fa9d660",
         "rootfs_asset": "pmos-rootfs-a2corelte.img.gz",
-        "rootfs_sha256": "",  # Fill with sha256 once clean rootfs image is published
+        "rootfs_sha256": "8e2f5dc36fecea0fd94d7ea3b38238aee42ca2a575de14a46dc3569132fd6e0f",
         "ssh_target": "cheip@172.16.42.1",
         "enter_mode_steps": [
             "Power the phone completely OFF and wait ~10 seconds.",
